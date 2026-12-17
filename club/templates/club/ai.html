@@ -1,0 +1,236 @@
+{% extends 'layout.html' %}
+{% block title %}智能助手{% endblock %}
+{% block crumb %}智能助手{% endblock %}
+{% block page_title %}智能助手{% endblock %}
+{% block page_sub %}基于球队真实数据的对话、规章问答、表现点评、引援球探与战报生成{% endblock %}
+{% block page_actions %}
+<button class="btn btn-ghost btn-sm" id="btnClearChat">清空对话历史</button>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-head" style="display:block">
+    <div class="ai-tabs">
+      <button class="ai-tab is-active" data-tab="chat">智能对话</button>
+      <button class="ai-tab" data-tab="rules">俱乐部规章</button>
+      <button class="ai-tab" data-tab="review">球员表现点评</button>
+      <button class="ai-tab" data-tab="scout">引援球探</button>
+      <button class="ai-tab" data-tab="report">赛程战报</button>
+    </div>
+  </div>
+
+  <!-- 对话 -->
+  <div class="ai-panel is-active" id="panel-chat">
+    <div class="chat-log" id="chatLog">
+      {% for item in history %}
+      <div class="msg {% if item.role == 'user' %}user{% else %}bot{% endif %}">{{ item.content }}</div>
+      {% endfor %}
+      <div class="msg bot">你好，我是球队管理助手。可以问我球员数据、伤病情况、赛程、薪资结构或商务合作，答案基于系统里的真实数据。</div>
+    </div>
+    <div class="chat-input">
+      <input class="ipt" id="chatInput" placeholder="例如：本赛季谁是队内射手王？伤员什么时候回归？">
+      <button class="btn" id="btnSend">发送</button>
+    </div>
+    <div class="hint-box" style="margin-top:10px">支持流式输出；输入上限 2000 字；对话历史保留最近 6 轮。</div>
+  </div>
+
+  <!-- 规章问答 -->
+  <div class="ai-panel" id="panel-rules">
+    <div class="inline-form">
+      <div class="field" style="flex:1">
+        <label>问题</label>
+        <input class="ipt" id="rulesInput" placeholder="例如：球员伤病期间的薪资如何发放？">
+      </div>
+      <button class="btn" id="btnRules">提问</button>
+    </div>
+    <div class="ai-output" id="rulesOut">先检索俱乐部规章原文，再基于原文回答；检索不到会直接说明未规定。</div>
+    <div class="hint-box" style="margin-top:10px">检索方式：字符二元组重合度排序，命中不足 2 个片段时拒答，避免模型编造制度。</div>
+  </div>
+
+  <!-- 表现点评 -->
+  <div class="ai-panel" id="panel-review">
+    <div class="inline-form">
+      <div class="field">
+        <label>选择球员</label>
+        <select class="ipt sel" id="reviewPlayer" style="min-width:200px">
+          {% for p in players %}
+          <option value="{{ p.id }}">{{ p.name }}{% if p.jersey %}（No.{{ p.jersey.number }}）{% endif %} · {{ p.position.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn" id="btnReview">生成点评</button>
+    </div>
+    <div class="ai-output" id="reviewOut">选择球员后生成 180 字以内的表现点评，包含总体评价、数据亮点与改进建议。</div>
+  </div>
+
+  <!-- 引援球探 -->
+  <div class="ai-panel" id="panel-scout">
+    <div class="inline-form">
+      <div class="field">
+        <label>补强位置</label>
+        <select class="ipt sel" id="scoutPosition">
+          <option value="0">不限位置</option>
+          {% for p in positions %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>预算上限（万欧）</label>
+        <input class="ipt" id="scoutBudget" type="number" min="0" step="100" value="6000">
+      </div>
+      <div class="field" style="flex:1">
+        <label>补充说明</label>
+        <input class="ipt" id="scoutNeed" placeholder="例如：需要能打主力的年轻中卫">
+      </div>
+      <button class="btn" id="btnScout">生成球探报告</button>
+    </div>
+    <div class="ai-output" id="scoutOut">结合当前阵容位置分布与预算，输出人员储备判断、目标类型与风险提示。</div>
+  </div>
+
+  <!-- 战报 -->
+  <div class="ai-panel" id="panel-report">
+    <div class="inline-form">
+      <div class="field" style="min-width:320px">
+        <label>选择已结束的比赛</label>
+        <select class="ipt sel" id="reportMatch">
+          {% for s in finished %}
+          <option value="{{ s.id }}">{{ s.match_time|date:'Y-m-d' }} {{ s.tournament.name }} vs {{ s.opponent }}（{{ s.score_text }}）</option>
+          {% empty %}
+          <option value="0">暂无已结束比赛</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn" id="btnReport">生成战报</button>
+    </div>
+    <div class="ai-output" id="reportOut">选择一场已结束的比赛，生成 200 字左右的赛后战报。</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var csrf = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+
+  document.querySelectorAll('.ai-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.ai-tab').forEach(function (t) { t.classList.remove('is-active'); });
+      document.querySelectorAll('.ai-panel').forEach(function (p) { p.classList.remove('is-active'); });
+      tab.classList.add('is-active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('is-active');
+    });
+  });
+
+  function addMsg(role, text) {
+    var log = document.getElementById('chatLog');
+    var el = document.createElement('div');
+    el.className = 'msg ' + role;
+    el.textContent = text;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    return el;
+  }
+
+  function send() {
+    var input = document.getElementById('chatInput');
+    var text = input.value.trim();
+    if (!text) { toast('请输入内容', 'bad'); return; }
+    input.value = '';
+    addMsg('user', text);
+    var bot = addMsg('bot', '正在思考…');
+    var url = '/ai/stream/?message=' + encodeURIComponent(text);
+    var done = false;
+
+    fetch(url).then(function (resp) {
+      if (!resp.body || !resp.ok) throw new Error('stream');
+      var reader = resp.body.getReader();
+      var decoder = new TextDecoder('utf-8');
+      var buffer = '';
+      bot.textContent = '';
+      function pump() {
+        return reader.read().then(function (result) {
+          if (result.done) return;
+          buffer += decoder.decode(result.value, { stream: true });
+          var blocks = buffer.split('\n\n');
+          buffer = blocks.pop();
+          blocks.forEach(function (block) {
+            if (!block.startsWith('data: ')) return;
+            var payload = block.slice(6);
+            if (payload === '[DONE]') { done = true; return; }
+            try {
+              var obj = JSON.parse(payload);
+              if (obj.error) { bot.classList.add('err'); bot.textContent = obj.error; done = true; return; }
+              if (obj.delta) { bot.textContent += obj.delta; document.getElementById('chatLog').scrollTop = 99999; }
+            } catch (e) { /* ignore */ }
+          });
+          return pump();
+        });
+      }
+      return pump();
+    }).catch(function () {
+      bot.classList.add('err');
+      bot.textContent = '流式连接失败，请重试。';
+    }).then(function () {
+      if (!done && bot.textContent === '') bot.textContent = '未收到回复，请稍后再试。';
+    });
+  }
+
+  document.getElementById('btnSend').addEventListener('click', send);
+  document.getElementById('chatInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); send(); }
+  });
+
+  document.getElementById('btnClearChat').addEventListener('click', function () {
+    postForm('/ai/clear/', new FormData()).then(function (resp) {
+      toast(resp.message, resp.status ? 'ok' : 'bad');
+      if (resp.status) document.getElementById('chatLog').innerHTML = '<div class="msg bot">对话历史已清空。</div>';
+    });
+  });
+
+  function ask(url, fd, outId, btn) {
+    var out = document.getElementById(outId);
+    btn.disabled = true; btn.textContent = '生成中…';
+    out.textContent = '正在调用大模型…';
+    postForm(url, fd).then(function (resp) {
+      btn.disabled = false; btn.textContent = '重新生成';
+      if (resp.status) {
+        out.textContent = resp.data.answer;
+        if (resp.data.sources && resp.data.sources.length) {
+          out.textContent += '\n\n参考规章：' + resp.data.sources.join('、');
+        }
+      } else {
+        var msg = resp.error && resp.error.answer ? resp.error.answer.join('；') : (resp.message || '调用失败');
+        out.textContent = msg;
+        toast(msg, 'bad');
+      }
+    });
+  }
+
+  document.getElementById('btnRules').addEventListener('click', function () {
+    var q = document.getElementById('rulesInput').value.trim();
+    if (!q) { toast('请输入问题', 'bad'); return; }
+    var fd = new FormData(); fd.append('question', q);
+    ask('/ai/rules/', fd, 'rulesOut', this);
+  });
+
+  document.getElementById('btnReview').addEventListener('click', function () {
+    var fd = new FormData();
+    fd.append('player_id', document.getElementById('reviewPlayer').value);
+    ask('/ai/review/', fd, 'reviewOut', this);
+  });
+
+  document.getElementById('btnScout').addEventListener('click', function () {
+    var fd = new FormData();
+    fd.append('position_id', document.getElementById('scoutPosition').value);
+    fd.append('budget', document.getElementById('scoutBudget').value);
+    fd.append('need', document.getElementById('scoutNeed').value);
+    ask('/ai/scout/', fd, 'scoutOut', this);
+  });
+
+  document.getElementById('btnReport').addEventListener('click', function () {
+    var fd = new FormData();
+    fd.append('schedule_id', document.getElementById('reportMatch').value);
+    ask('/ai/report/', fd, 'reportOut', this);
+  });
+})();
+</script>
+{% endblock %}

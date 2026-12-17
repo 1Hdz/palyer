@@ -1,0 +1,55 @@
+<div class="table-wrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th style="width:64px">号码</th>
+        <th>球员</th>
+        <th>位置</th>
+        <th class="nowrap">年龄</th>
+        <th class="nowrap">身高 / 体重</th>
+        <th class="nowrap">身价（万欧）</th>
+        <th class="nowrap">年薪（万欧）</th>
+        <th class="nowrap">出场 / 进球 / 助攻</th>
+        <th class="nowrap">评分</th>
+        <th style="width:120px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{% if row.jersey %}<span class="no-badge">{{ row.jersey.number }}</span>{% else %}<span class="no-badge" style="background:#eef0f3;color:#7a8494">—</span>{% endif %}</td>
+        <td class="player-cell">
+          <div style="display:flex;align-items:center;gap:10px">
+            {% if row.avatar %}<img class="avatar" src="/media/{{ row.avatar }}" alt="{{ row.name }}">{% else %}<div class="avatar-ph">{{ row.name|slice:':1' }}</div>{% endif %}
+            <div style="min-width:0">
+              <div class="strong p-name">{{ row.name }}{% if row.is_captain %} <span class="badge b-gold">队长</span>{% endif %}</div>
+              <div class="muted p-en">{{ row.english_name|default:row.nationality }}</div>
+            </div>
+          </div>
+        </td>
+        <td><span class="badge b-blue">{{ row.position.name }}</span></td>
+        <td class="num">{{ row.age }}</td>
+        <td class="num nowrap">{{ row.height }}cm / {{ row.weight }}kg</td>
+        <td class="num strong">{{ row.market_value|floatformat:1 }}</td>
+        <td class="num">{{ row.salary|floatformat:1 }}</td>
+        <td class="num nowrap">{{ row.appearances }} / {{ row.goals }} / {{ row.assists }}</td>
+        <td class="num">{{ row.rating|floatformat:2 }}</td>
+        <td class="nowrap">
+          {% if 'player:edit' in perms or is_super %}
+          <button class="btn btn-ghost btn-xs js-edit" data-detail="/player/{{ row.id }}/detail/" data-url="/player/{{ row.id }}/edit/" data-title="编辑球员 · {{ row.name }}">编辑</button>
+          {% endif %}
+          {% if 'player:delete' in perms or is_super %}
+          <button class="btn btn-danger btn-xs js-del" data-url="/player/{{ row.id }}/delete/" data-message="确认删除球员「{{ row.name }}」？该球员的伤病与薪资记录会一并删除。">删除</button>
+          {% endif %}
+          {% if not is_super and 'player:edit' not in perms and 'player:delete' not in perms %}
+          <span class="muted">只读</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10"><div class="tbl-empty"><b>暂无球员</b>{% if 'player:add' in perms or is_super %}点击右上角「新增球员」或使用 Excel 批量导入{% else %}当前账号为只读权限{% endif %}</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ page_object.html }}

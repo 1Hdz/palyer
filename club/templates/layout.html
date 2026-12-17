@@ -1,0 +1,108 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}球队管理系统{% endblock %} · FCB Team Suite</title>
+<link rel="stylesheet" href="/static/css/app.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/dashboard/">
+      <span class="brand-mark">FCB</span>
+      <span class="brand-text"><b>球队管理系统</b><small>Team Management Suite</small></span>
+    </a>
+
+    <nav class="nav">
+      <div class="nav-item">
+        <a class="nav-link {% if request.path|slice:':7' == '/player' or request.path|slice:':7' == '/jersey' or request.path|slice:':9' == '/position' %}is-active{% endif %}" href="/player/list/">
+          球员中心 <span class="nav-caret">▼</span>
+        </a>
+        <div class="dropdown">
+          {% if 'player:list' in perms or is_super %}<a href="/player/list/" class="{% if request.path == '/player/list/' %}is-active{% endif %}"><span class="dot"></span>球员管理</a>{% endif %}
+          {% if 'jersey:list' in perms or is_super %}<a href="/jersey/list/" class="{% if request.path == '/jersey/list/' %}is-active{% endif %}"><span class="dot"></span>球员号码</a>{% endif %}
+          {% if 'position:list' in perms or is_super %}<a href="/position/list/" class="{% if request.path == '/position/list/' %}is-active{% endif %}"><span class="dot"></span>场上位置</a>{% endif %}
+        </div>
+      </div>
+
+      <div class="nav-item">
+        <a class="nav-link {% if request.path|slice:':9' == '/schedule' or request.path|slice:':7' == '/injury' %}is-active{% endif %}" href="/schedule/list/">
+          竞技管理 <span class="nav-caret">▼</span>
+        </a>
+        <div class="dropdown">
+          {% if 'schedule:list' in perms or is_super %}<a href="/schedule/list/" class="{% if request.path == '/schedule/list/' %}is-active{% endif %}"><span class="dot"></span>赛程管理</a>{% endif %}
+          {% if 'injury:list' in perms or is_super %}<a href="/injury/list/" class="{% if request.path == '/injury/list/' %}is-active{% endif %}"><span class="dot"></span>球员伤病</a>{% endif %}
+        </div>
+      </div>
+
+      <div class="nav-item">
+        <a class="nav-link {% if request.path|slice:':7' == '/salary' or request.path|slice:':11' == '/commercial' or request.path|slice:':7' == '/notice' %}is-active{% endif %}" href="/commercial/list/">
+          商务财务 <span class="nav-caret">▼</span>
+        </a>
+        <div class="dropdown">
+          {% if 'commercial:list' in perms or is_super %}<a href="/commercial/list/" class="{% if request.path == '/commercial/list/' %}is-active{% endif %}"><span class="dot"></span>球队商务合作</a>{% endif %}
+          {% if 'salary:list' in perms or is_super %}<a href="/salary/list/" class="{% if request.path == '/salary/list/' %}is-active{% endif %}"><span class="dot"></span>薪资管理</a>{% endif %}
+          {% if 'notice:list' in perms or is_super %}<a href="/notice/list/" class="{% if request.path == '/notice/list/' %}is-active{% endif %}"><span class="dot"></span>公告管理</a>{% endif %}
+        </div>
+      </div>
+
+      <div class="nav-item">
+        <a class="nav-link {% if request.path|slice:':6' == '/chart' or request.path|slice:':11' == '/tournament' %}is-active{% endif %}" href="/chart/list/">
+          数据中心 <span class="nav-caret">▼</span>
+        </a>
+        <div class="dropdown">
+          {% if 'chart:view' in perms or is_super %}<a href="/chart/list/" class="{% if request.path == '/chart/list/' %}is-active{% endif %}"><span class="dot"></span>数据统计</a>{% endif %}
+          {% if 'tournament:list' in perms or is_super %}<a href="/tournament/list/" class="{% if request.path == '/tournament/list/' %}is-active{% endif %}"><span class="dot"></span>赛事列表</a>{% endif %}
+        </div>
+      </div>
+
+      {% if 'ai:chat' in perms or is_super %}
+      <div class="nav-item">
+        <a class="nav-link {% if request.path|slice:':3' == '/ai' %}is-active{% endif %}" href="/ai/">智能助手</a>
+      </div>
+      {% endif %}
+
+      {% if 'admin:list' in perms or is_super %}
+      <div class="nav-item">
+        <a class="nav-link {% if request.path|slice:':6' == '/admin' or request.path|slice:':5' == '/role' %}is-active{% endif %}" href="/admin/list/">
+          系统设置 <span class="nav-caret">▼</span>
+        </a>
+        <div class="dropdown">
+          <a href="/admin/list/" class="{% if request.path == '/admin/list/' %}is-active{% endif %}"><span class="dot"></span>管理员账户</a>
+          <a href="/role/list/" class="{% if request.path == '/role/list/' %}is-active{% endif %}"><span class="dot"></span>角色权限</a>
+        </div>
+      </div>
+      {% endif %}
+    </nav>
+
+    <div class="userbox">
+      <span class="user-avatar">{{ session_info.name|slice:':1'|upper }}</span>
+      <span class="user-name">{{ session_info.name }}</span>
+      <a class="logout" href="/logout/">退出</a>
+    </div>
+  </div>
+</header>
+
+<div style="display:none">{% csrf_token %}</div>
+
+<main class="page">
+  <div class="crumb"><a href="/dashboard/">首页看板</a><span>/</span>{% block crumb %}球队管理{% endblock %}</div>
+  <div class="page-head">
+    <div>
+      <h1>{% block page_title %}球队管理系统{% endblock %}</h1>
+      <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+    </div>
+    <div class="page-actions">{% block page_actions %}{% endblock %}</div>
+  </div>
+  {% block content %}{% endblock %}
+</main>
+
+<div id="toastBox"></div>
+<script src="/static/js/jquery-3.6.0.min.js"></script>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

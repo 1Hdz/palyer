@@ -1,0 +1,39 @@
+<div class="table-wrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th style="width:70px">标记</th>
+        <th>标题</th>
+        <th>内容摘要</th>
+        <th class="nowrap">发布人</th>
+        <th class="nowrap">发布时间</th>
+        <th style="width:120px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{% if row.is_top %}<span class="badge b-gold">置顶</span>{% else %}<span class="badge b-gray">普通</span>{% endif %}</td>
+        <td class="strong">{{ row.title }}</td>
+        <td class="muted">{{ row.content|truncatechars:42 }}</td>
+        <td class="nowrap">{{ row.publisher.username|default:'系统' }}</td>
+        <td class="nowrap muted">{{ row.publish_time|date:'Y-m-d H:i' }}</td>
+        <td class="nowrap">
+          {% if 'notice:edit' in perms or is_super %}
+          <button class="btn btn-ghost btn-xs js-edit" data-detail="/notice/{{ row.id }}/detail/" data-url="/notice/{{ row.id }}/edit/" data-title="编辑公告 · {{ row.title }}">编辑</button>
+          {% endif %}
+          {% if 'notice:delete' in perms or is_super %}
+          <button class="btn btn-danger btn-xs js-del" data-url="/notice/{{ row.id }}/delete/" data-message="确认删除公告「{{ row.title }}」？">删除</button>
+          {% endif %}
+          {% if not is_super and 'notice:edit' not in perms and 'notice:delete' not in perms %}
+          <span class="muted">只读</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6"><div class="tbl-empty"><b>暂无公告</b>点击右上角发布公告</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ page_object.html }}

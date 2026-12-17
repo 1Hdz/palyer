@@ -1,0 +1,105 @@
+{% extends 'layout.html' %}
+{% block title %}球员管理{% endblock %}
+{% block crumb %}球员中心 / 球员管理{% endblock %}
+{% block page_title %}球员管理{% endblock %}
+{% block page_sub %}共 <span id="statPlayerTotal">{{ stat_total }}</span> 名球员 · 阵容身价 <span id="statPlayerValue">{{ stat_value|floatformat:0 }}</span> 万欧 · 在册伤员 <span id="statPlayerInjury">{{ stat_injury }}</span> 人{% endblock %}
+{% block page_actions %}
+{% if 'player:add' in perms or is_super %}
+<button class="btn btn-ghost btn-sm js-add" data-url="/player/add/" data-title="新增球员">＋ 新增球员</button>
+<button class="btn btn-gold btn-sm" id="btnImport">⇪ Excel 导入</button>
+<a class="btn btn-ghost btn-sm" href="/player/template/">下载模板</a>
+{% endif %}
+<a class="btn btn-ghost btn-sm" href="/player/export/?{{ query_string }}">导出 Excel</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" id="searchForm" method="get" action="/player/list/">
+    <div class="search"><input class="ipt" type="text" name="q" placeholder="搜索姓名 / 英文名 / 国籍" value="{{ request.GET.q|default:'' }}"></div>
+    <select class="ipt sel" name="position">
+      <option value="">全部位置</option>
+      {% for p in positions %}
+      <option value="{{ p.id }}" {% if request.GET.position == p.id|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+    <select class="ipt sel" name="foot">
+      <option value="">惯用脚</option>
+      {% for value, label in foot_choices %}
+      <option value="{{ value }}" {% if request.GET.foot == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">查询</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnReset">重置</button>
+    <span class="spacer"></span>
+    <span class="pg-meta">支持姓名模糊搜索，翻页自动保留条件</span>
+  </form>
+
+  <div id="listArea">{% include 'club/player_table.html' %}</div>
+</div>
+
+{% include 'partials/modal.html' %}
+
+<!-- Excel 导入弹窗 -->
+<div class="modal-mask" id="importMask">
+  <div class="modal-box" style="width:520px">
+    <div class="modal-head"><h3>Excel 批量导入球员</h3><button type="button" class="modal-close" id="importClose">×</button></div>
+    <form id="importForm" method="post" enctype="multipart/form-data" action="/player/import/">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="hint-box" style="margin-bottom:12px">
+          表头需包含：姓名、年龄、身高、体重、位置、身价、年薪（可选：号码、英文名、国籍、出场、进球、助攻）。
+          按姓名判重，已存在的球员自动跳过。
+        </div>
+        <div class="field">
+          <label>选择 Excel 文件（.xlsx）</label>
+          <input class="ipt file" type="file" name="excel" accept=".xlsx">
+          <span class="err"></span>
+        </div>
+        <div id="importErrors" style="color:#c0392b;font-size:12.5px;white-space:pre-wrap"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="importCancel">取消</button>
+        <button type="submit" class="btn btn-gold">开始导入</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var importMask = document.getElementById('importMask');
+  document.getElementById('btnImport').addEventListener('click', function () {
+    document.getElementById('importForm').reset();
+    document.getElementById('importErrors').textContent = '';
+    importMask.classList.add('is-open');
+  });
+  function closeImport() { importMask.classList.remove('is-open'); }
+  document.getElementById('importClose').addEventListener('click', closeImport);
+  document.getElementById('importCancel').addEventListener('click', closeImport);
+
+  document.getElementById('importForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var btn = this.querySelector('[type="submit"]');
+    btn.disabled = true; btn.textContent = '导入中…';
+    postForm('/player/import/', new FormData(this)).then(function (resp) {
+      btn.disabled = false; btn.textContent = '开始导入';
+      var errBox = document.getElementById('importErrors');
+      if (resp.status) {
+        toast(resp.message, 'ok');
+        if (resp.data && resp.data.errors && resp.data.errors.length) {
+          errBox.textContent = resp.data.errors.join('\n');
+        } else {
+          closeImport();
+        }
+        refreshList();
+        updateStats(resp.data);
+      } else {
+        var msgs = resp.error && resp.error.excel ? resp.error.excel : [resp.message];
+        errBox.textContent = Array.isArray(msgs) ? msgs.join('\n') : msgs;
+        toast('导入失败：' + (resp.message || '请检查文件'), 'bad');
+      }
+    });
+  });
+</script>
+{% endblock %}

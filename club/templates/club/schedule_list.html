@@ -1,0 +1,36 @@
+{% extends 'layout.html' %}
+{% block title %}赛程管理{% endblock %}
+{% block crumb %}竞技管理 / 赛程管理{% endblock %}
+{% block page_title %}赛程管理{% endblock %}
+{% block page_sub %}已结束 {{ finished_count }} 场 · 新增赛程自动记录当前登录账号为创建人{% endblock %}
+{% block page_actions %}
+{% if 'schedule:add' in perms or is_super %}
+<button class="btn btn-sm js-add" data-url="/schedule/add/" data-title="新增赛程">＋ 新增赛程</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" id="searchForm" method="get" action="/schedule/list/">
+    <div class="search"><input class="ipt" type="text" name="q" placeholder="搜索对手 / 场地 / 轮次" value="{{ request.GET.q|default:'' }}"></div>
+    <select class="ipt sel" name="tournament">
+      <option value="">全部赛事</option>
+      {% for t in tournaments %}
+      <option value="{{ t.id }}" {% if request.GET.tournament == t.id|stringformat:'s' %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+    <select class="ipt sel" name="status">
+      <option value="">全部状态</option>
+      {% for value, label in status_choices %}
+      <option value="{{ value }}" {% if request.GET.status == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">查询</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnReset">重置</button>
+    <span class="spacer"></span>
+    <span class="pg-meta">状态为「已结束」时必须填写比分</span>
+  </form>
+  <div id="listArea">{% include 'club/schedule_table.html' %}</div>
+</div>
+{% include 'partials/modal.html' %}
+{% endblock %}

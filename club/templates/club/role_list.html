@@ -1,0 +1,12 @@
+{% extends 'layout.html' %}
+{% block title %}角色权限{% endblock %}
+{% block crumb %}系统设置 / 角色权限{% endblock %}
+{% block page_title %}角色与权限{% endblock %}
+{% block page_sub %}共 {{ permission_total }} 条权限码 · 超级管理员角色拥有 'super' 直通标记{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-head"><h3 class="card-title"><span class="accent"></span>角色清单</h3><span class="pg-meta">权限码用于后端装饰器校验，菜单按权限显隐</span></div>
+  <div id="listArea">{% include 'club/role_table.html' %}</div>
+</div>
+{% endblock %}

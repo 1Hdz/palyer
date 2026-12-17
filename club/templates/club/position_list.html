@@ -1,0 +1,28 @@
+{% extends 'layout.html' %}
+{% block title %}场上位置{% endblock %}
+{% block crumb %}球员中心 / 场上位置{% endblock %}
+{% block page_title %}场上位置{% endblock %}
+{% block page_sub %}基础档案模块 · 位置编码用于球员档案与统计分组{% endblock %}
+{% block page_actions %}
+{% if 'position:add' in perms or is_super %}
+<button class="btn btn-sm js-add" data-url="/position/add/" data-title="新增场上位置">＋ 新增位置</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" id="searchForm" method="get" action="/position/list/">
+    <div class="search"><input class="ipt" type="text" name="q" placeholder="搜索位置名称 / 代码" value="{{ request.GET.q|default:'' }}"></div>
+    <select class="ipt sel" name="zone">
+      <option value="">全部区域</option>
+      {% for value, label in zone_choices %}
+      <option value="{{ value }}" {% if request.GET.zone == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">查询</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnReset">重置</button>
+  </form>
+  <div id="listArea">{% include 'club/position_table.html' %}</div>
+</div>
+{% include 'partials/modal.html' %}
+{% endblock %}

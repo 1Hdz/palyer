@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 球队管理系统</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-brand">
+    <div>
+      <div class="login-crest">
+        <span class="mark">FCB</span>
+        <span style="letter-spacing:2px;font-size:13px;color:rgba(255,255,255,.7)">FC BARCELONA · TEAM SUITE</span>
+      </div>
+      <div class="login-title">球队管理<br><span>统一工作台</span></div>
+      <div class="login-desc">球员档案、赛程、伤病、薪资、商务合作与数据统计，一套系统管理整支球队。</div>
+      <div class="login-points">
+        <div class="login-point"><b>26</b>一线队球员</div>
+        <div class="login-point"><b>5</b>赛事通道</div>
+        <div class="login-point"><b>ECharts</b>离线图表</div>
+      </div>
+    </div>
+    <div class="login-foot">© 2026 FCB Team Suite · Django 5.2 + MySQL</div>
+  </div>
+
+  <div class="login-form-side">
+    <div class="login-card">
+      <h2>账号登录</h2>
+      <div class="sub">请输入账号密码并完成图片验证码校验</div>
+      <form method="post" action="/login/" id="loginForm">
+        {% csrf_token %}
+        <div class="field">
+          <label>用户名</label>
+          {{ form.username }}
+          <span class="err">{{ form.username.errors|join:'；' }}</span>
+        </div>
+        <div class="field">
+          <label>密码</label>
+          {{ form.password }}
+          <span class="err">{{ form.password.errors|join:'；' }}</span>
+        </div>
+        <div class="field">
+          <label>图片验证码</label>
+          <div class="code-row">
+            {{ form.code }}
+            <img class="code-img" id="codeImg" src="/image/code/" alt="验证码" title="点击刷新">
+          </div>
+          <span class="err">{{ form.code.errors|join:'；' }}</span>
+        </div>
+        <button class="btn" type="submit">登 录</button>
+      </form>
+      <div class="login-tip">演示账号：<b>admin</b> / <b>123456</b></div>
+    </div>
+  </div>
+</div>
+<script>
+  document.getElementById('codeImg').addEventListener('click', function () {
+    this.src = '/image/code/?t=' + Date.now();
+  });
+</script>
+</body>
+</html>

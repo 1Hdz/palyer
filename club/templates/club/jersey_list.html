@@ -1,0 +1,30 @@
+{% extends 'layout.html' %}
+{% block title %}球员号码{% endblock %}
+{% block crumb %}球员中心 / 球员号码{% endblock %}
+{% block page_title %}球员号码管理{% endblock %}
+{% block page_sub %}已占用 {{ used_count }} 个号码 · 空闲 {{ free_count }} 个 · 号码 1~99 唯一{% endblock %}
+{% block page_actions %}
+{% if 'jersey:add' in perms or is_super %}
+<button class="btn btn-sm js-add" data-url="/jersey/add/" data-title="新增球衣号码">＋ 新增号码</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" id="searchForm" method="get" action="/jersey/list/">
+    <div class="search"><input class="ipt" type="text" name="q" placeholder="输入号码 / 球员姓名 / 备注" value="{{ request.GET.q|default:'' }}"></div>
+    <select class="ipt sel" name="level">
+      <option value="">全部归属</option>
+      {% for value, label in level_choices %}
+      <option value="{{ value }}" {% if request.GET.level == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">查询</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnReset">重置</button>
+    <span class="spacer"></span>
+    <span class="pg-meta">号码在球员档案中分配，删除前需先解绑球员</span>
+  </form>
+  <div id="listArea">{% include 'club/jersey_table.html' %}</div>
+</div>
+{% include 'partials/modal.html' %}
+{% endblock %}

@@ -1,0 +1,51 @@
+<div class="table-wrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th class="nowrap">合同编号</th>
+        <th>合作方</th>
+        <th class="nowrap">类型</th>
+        <th class="nowrap">金额（万欧）</th>
+        <th>状态</th>
+        <th class="nowrap">签约 / 到期</th>
+        <th class="nowrap">关联球员</th>
+        <th class="nowrap">负责人</th>
+        <th style="width:120px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="nowrap"><span class="badge b-gray">{{ row.contract_no }}</span></td>
+        <td><div class="strong">{{ row.partner }}</div><div class="muted" style="font-size:11.5px">{{ row.contact|default:'未填对接人' }}</div></td>
+        <td class="nowrap">{{ row.get_category_display }}</td>
+        <td class="num strong">{{ row.amount|floatformat:1 }}</td>
+        <td>
+          {% if row.status == 1 %}<span class="badge b-amber">洽谈中</span>
+          {% elif row.status == 2 %}<span class="badge b-blue">已签约</span>
+          {% elif row.status == 3 %}<span class="badge b-garnet">履约中</span>
+          {% elif row.status == 4 %}<span class="badge b-green">已结算</span>
+          {% else %}<span class="badge b-red">已终止</span>{% endif %}
+        </td>
+        <td class="nowrap muted">{{ row.sign_date|date:'Y-m-d'|default:'—' }} → {{ row.end_date|date:'Y-m-d'|default:'—' }}</td>
+        <td class="nowrap">{{ row.player.name|default:'—' }}</td>
+        <td class="nowrap muted">{{ row.owner.username|default:'—' }}</td>
+        <td class="nowrap">
+          {% if 'commercial:edit' in perms or is_super %}
+          <button class="btn btn-ghost btn-xs js-edit" data-detail="/commercial/{{ row.id }}/detail/" data-url="/commercial/{{ row.id }}/edit/" data-title="编辑合作 · {{ row.partner }}">编辑</button>
+          {% endif %}
+          {% if 'commercial:delete' in perms or is_super %}
+          <button class="btn btn-danger btn-xs js-del" data-url="/commercial/{{ row.id }}/delete/" data-message="确认删除与「{{ row.partner }}」的合作项目？">删除</button>
+          {% endif %}
+          {% if not is_super and 'commercial:edit' not in perms and 'commercial:delete' not in perms %}
+          <span class="muted">只读</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9"><div class="tbl-empty"><b>暂无合作项目</b>点击右上角新增商务合作</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ page_object.html }}

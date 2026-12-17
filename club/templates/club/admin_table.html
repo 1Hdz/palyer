@@ -1,0 +1,41 @@
+<div class="table-wrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th style="width:70px">ID</th>
+        <th>用户名</th>
+        <th>角色</th>
+        <th class="nowrap">创建时间</th>
+        <th style="width:160px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num">{{ row.id }}</td>
+        <td><div class="strong">{{ row.username }}</div></td>
+        <td>
+          {% for role in row.roles.all %}
+          <span class="badge {% if role.code == 'super' %}b-gold{% else %}b-blue{% endif %}">{{ role.title }}</span>
+          {% empty %}<span class="muted">未分配角色</span>{% endfor %}
+        </td>
+        <td class="nowrap muted">{{ row.created_at|date:'Y-m-d H:i' }}</td>
+        <td class="nowrap">
+          {% if 'admin:edit' in perms or is_super %}
+          <button class="btn btn-ghost btn-xs js-edit" data-detail="/admin/{{ row.id }}/detail/" data-url="/admin/{{ row.id }}/edit/" data-title="编辑管理员 · {{ row.username }}">编辑</button>
+          {% endif %}
+          {% if 'admin:delete' in perms or is_super %}
+          <button class="btn btn-danger btn-xs js-del" data-url="/admin/{{ row.id }}/delete/" data-message="确认删除管理员「{{ row.username }}」？">删除</button>
+          {% endif %}
+          {% if not is_super and 'admin:edit' not in perms and 'admin:delete' not in perms %}
+          <span class="muted">只读</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5"><div class="tbl-empty"><b>暂无账号</b></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ page_object.html }}

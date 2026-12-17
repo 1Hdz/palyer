@@ -1,0 +1,149 @@
+{% extends 'layout.html' %}
+{% block title %}数据统计{% endblock %}
+{% block crumb %}数据中心 / 数据统计{% endblock %}
+{% block page_title %}数据统计{% endblock %}
+{% block page_sub %}全部图表数据由后端 Ajax 从数据库聚合返回 · ECharts 本地加载，断网可用{% endblock %}
+{% block page_actions %}
+<a class="btn btn-ghost btn-sm" href="/player/list/">球员数据</a>
+{% if 'salary:list' in perms or is_super %}
+<a class="btn btn-ghost btn-sm" href="/salary/list/">薪资明细</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-4">
+  <div class="card kpi"><div class="kpi-label">球员总数</div><div class="kpi-value">{{ player_total }}<small>人</small></div><div class="kpi-note">用于位置分布统计</div></div>
+  <div class="card kpi blue"><div class="kpi-label">累计薪资支出</div><div class="kpi-value">{{ salary_total|floatformat:0 }}<small>万欧</small></div><div class="kpi-note">按月汇总为折线图</div></div>
+  <div class="card kpi gold"><div class="kpi-label">比赛场次</div><div class="kpi-value">{{ match_total }}<small>场</small></div><div class="kpi-note">胜平负来自真实比分</div></div>
+  <div class="card kpi green"><div class="kpi-label">商务合同总额</div><div class="kpi-value">{{ commercial_total|floatformat:0 }}<small>万欧</small></div><div class="kpi-note">合作项目累计</div></div>
+</div>
+
+<div class="chart-grid" style="margin-top:16px">
+  <div class="card">
+    <div class="chart-head"><h3>各月薪资支出</h3><p>折线图 · SUM(Salary.total) GROUP BY month</p></div>
+    <div class="chart-box" id="chartSalary"></div>
+  </div>
+  <div class="card">
+    <div class="chart-head"><h3>射手榜 Top 10</h3><p>柱状图 · 进球与助攻对比</p></div>
+    <div class="chart-box" id="chartGoals"></div>
+  </div>
+  <div class="card">
+    <div class="chart-head"><h3>位置人数分布</h3><p>饼图 · 按场上位置统计球员人数</p></div>
+    <div class="chart-box" id="chartPosition"></div>
+  </div>
+  <div class="card">
+    <div class="chart-head"><h3>本赛季胜平负</h3><p>环形图 · 由已结束比赛的比分推导</p></div>
+    <div class="chart-box" id="chartResult"></div>
+  </div>
+  <div class="card" style="grid-column:1/-1">
+    <div class="chart-head"><h3>球员身价 Top 8</h3><p>横向柱状图 · 单位：万欧</p></div>
+    <div class="chart-box" id="chartValue" style="height:320px"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/echarts.min.js"></script>
+<script>
+(function () {
+  var colors = ['#a50044', '#004d98', '#ffcd00', '#17845b', '#7a8494', '#c47b00'];
+  var charts = [];
+  function getJSON(url) {
+    return fetch(url).then(function (r) { return r.json(); });
+  }
+  function mount(el, option) {
+    var chart = echarts.init(document.getElementById(el));
+    chart.setOption(option);
+    charts.push(chart);
+    return chart;
+  }
+
+  getJSON('/chart/salary/').then(function (resp) {
+    var data = (resp.data || {});
+    mount('chartSalary', {
+      color: ['#a50044'],
+      tooltip: { trigger: 'axis' },
+      grid: { left: 52, right: 24, top: 38, bottom: 36 },
+      xAxis: { type: 'category', data: data.months || [] },
+      yAxis: { type: 'value', name: '万欧', splitLine: { lineStyle: { color: '#eee7d8' } } },
+      series: [{
+        type: 'line', smooth: true, areaStyle: { opacity: .12 },
+        data: data.total || [], symbolSize: 7,
+        label: { show: true, position: 'top', fontSize: 10, color: '#a50044' }
+      }]
+    });
+  });
+
+  getJSON('/chart/goals/').then(function (resp) {
+    var data = (resp.data || {});
+    mount('chartGoals', {
+      color: ['#004d98', '#ffcd00'],
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['进球', '助攻'], top: 6, textStyle: { color: '#3d4653' } },
+      grid: { left: 44, right: 20, top: 44, bottom: 30 },
+      xAxis: { type: 'category', data: data.names || [], axisLabel: { interval: 0, rotate: 24, fontSize: 10 } },
+      yAxis: { type: 'value' },
+      series: [
+        { name: '进球', type: 'bar', barWidth: 12, data: data.goals || [], itemStyle: { borderRadius: [4, 4, 0, 0] } },
+        { name: '助攻', type: 'bar', barWidth: 12, data: data.assists || [], itemStyle: { borderRadius: [4, 4, 0, 0] } }
+      ]
+    });
+  });
+
+  getJSON('/chart/position/').then(function (resp) {
+    var data = (resp.data || {});
+    mount('chartPosition', {
+      color: colors,
+      tooltip: { trigger: 'item', formatter: '{b}：{c} 人（{d}%）' },
+      legend: { bottom: 6, textStyle: { color: '#3d4653' } },
+      series: [{
+        type: 'pie', radius: ['36%', '66%'], center: ['50%', '46%'],
+        data: (data.labels || []).map(function (name, i) {
+          return { name: name, value: (data.counts || [])[i] };
+        }),
+        label: { formatter: '{b}\n{c} 人' }
+      }]
+    });
+  });
+
+  getJSON('/chart/result/').then(function (resp) {
+    var data = (resp.data || {});
+    mount('chartResult', {
+      color: ['#17845b', '#c47b00', '#c0392b'],
+      tooltip: { trigger: 'item', formatter: '{b}：{c} 场（{d}%）' },
+      legend: { bottom: 6 },
+      series: [{
+        type: 'pie', radius: ['40%', '68%'], center: ['50%', '46%'],
+        roseType: false,
+        data: (data.labels || []).map(function (name, i) {
+          return { name: name, value: (data.values || [])[i] };
+        }),
+        label: { formatter: '{b} {c}' }
+      }]
+    });
+  });
+
+  getJSON('/chart/value/').then(function (resp) {
+    var data = (resp.data || {});
+    mount('chartValue', {
+      color: ['#a50044'],
+      tooltip: { trigger: 'axis', formatter: '{b}：{c} 万欧' },
+      grid: { left: 100, right: 60, top: 30, bottom: 30 },
+      xAxis: { type: 'value', name: '万欧' },
+      yAxis: { type: 'category', data: (data.names || []).slice().reverse(), axisLabel: { fontSize: 11 } },
+      series: [{
+        type: 'bar', barWidth: 14, data: (data.values || []).slice().reverse(),
+        label: { show: true, position: 'right', formatter: '{c}' },
+        itemStyle: { borderRadius: [0, 5, 5, 0], color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+          { offset: 0, color: '#004d98' }, { offset: 1, color: '#a50044' }
+        ]) }
+      }]
+    });
+  });
+
+  window.addEventListener('resize', function () {
+    charts.forEach(function (c) { c.resize(); });
+  });
+})();
+</script>
+{% endblock %}

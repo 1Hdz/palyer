@@ -1,0 +1,39 @@
+<div style="padding:18px">
+  <div class="grid grid-4">
+    {% for row in rows %}
+    <div class="card" style="box-shadow:none;background:#fdfbf6">
+      <div class="card-body" style="padding:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          {% if row.logo %}
+          <img class="logo-cell" style="width:52px;height:52px" src="{{ row.logo.url }}" alt="{{ row.name }}">
+          {% else %}
+          <div class="logo-ph" style="width:52px;height:52px">NO LOGO</div>
+          {% endif %}
+          <span class="badge {% if row.level == 1 %}b-garnet{% elif row.level == 2 %}b-blue{% elif row.level == 3 %}b-gold{% else %}b-gray{% endif %}">{{ row.get_level_display }}</span>
+        </div>
+        <div class="strong" style="font-size:15px;margin-top:12px">{{ row.name }}</div>
+        <div class="muted" style="font-size:11.5px;min-height:18px">{{ row.full_name|default:'—' }}</div>
+        <div style="margin-top:10px;font-size:12px;color:#3d4653">
+          <div>赛季：{{ row.season }} · 主办：{{ row.organizer|default:'—' }}</div>
+          <div>赛程：{{ row.schedules.count }} 场</div>
+          <div class="muted">{{ row.remark|default:'' }}</div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:12px">
+          {% if 'tournament:edit' in perms or is_super %}
+          <button class="btn btn-ghost btn-xs js-edit" data-detail="/tournament/{{ row.id }}/detail/" data-url="/tournament/{{ row.id }}/edit/" data-title="编辑赛事 · {{ row.name }}">编辑</button>
+          {% endif %}
+          {% if 'tournament:delete' in perms or is_super %}
+          <button class="btn btn-danger btn-xs js-del" data-url="/tournament/{{ row.id }}/delete/" data-message="确认删除赛事「{{ row.name }}」？">删除</button>
+          {% endif %}
+          {% if not is_super and 'tournament:edit' not in perms and 'tournament:delete' not in perms %}
+          <span class="muted" style="font-size:12px">只读</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="tbl-empty" style="grid-column:1/-1"><b>暂无赛事</b>点击右上角新增赛事</div>
+    {% endfor %}
+  </div>
+</div>
+{{ page_object.html }}

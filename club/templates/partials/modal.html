@@ -1,0 +1,38 @@
+<div class="modal-mask" id="modalMask">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">{{ modal_title|default:'新增记录' }}</h3>
+      <button type="button" class="modal-close" data-close>×</button>
+    </div>
+    <form id="editForm" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="modal-body">
+        {% if form.non_field_errors %}
+        <div class="hint-box" style="border-color:#f5c6c0;background:#fdecea;color:#c0392b;margin-bottom:12px;">
+          {{ form.non_field_errors|join:'；' }}
+        </div>
+        {% endif %}
+        <div class="form-grid">
+          {% for field in form.visible_fields %}
+          <div class="field{% if field.field.widget.input_type == 'checkbox' %} field-check{% endif %}{% if field.name == 'intro' or field.name == 'content' %} full{% endif %}" data-field="{{ field.name }}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}</label>
+            {{ field }}
+            {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+            <span class="err">{% for e in field.errors %}{{ e }}{% endfor %}</span>
+          </div>
+          {% endfor %}
+          {% if form.avatar_file or form.logo %}
+          <div class="field full">
+            <span class="help">选择图片后会立即在下方预览，保存后列表同步显示</span>
+            <div class="preview"><img alt="预览" style="display:none"></div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close>取消</button>
+        <button type="submit" class="btn">保存</button>
+      </div>
+    </form>
+  </div>
+</div>

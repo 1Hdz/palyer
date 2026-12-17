@@ -1,0 +1,54 @@
+<div class="table-wrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>球员</th>
+        <th>伤情 / 部位</th>
+        <th class="nowrap">受伤日期</th>
+        <th class="nowrap">预计复出</th>
+        <th class="nowrap">伤停天数</th>
+        <th class="nowrap">剩余天数</th>
+        <th>严重程度</th>
+        <th>状态</th>
+        <th style="width:120px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:9px">
+            {% if row.player.avatar %}<img class="avatar" src="/media/{{ row.player.avatar }}" alt="{{ row.player.name }}" style="width:30px;height:30px">{% else %}<div class="avatar-ph" style="width:30px;height:30px;font-size:12px">{{ row.player.name|slice:':1' }}</div>{% endif %}
+            <div><div class="strong">{{ row.player.name }}</div><div class="muted" style="font-size:11.5px">{{ row.player.position.name }}{% if row.player.jersey %} · No.{{ row.player.jersey.number }}{% endif %}</div></div>
+          </div>
+        </td>
+        <td><div class="strong">{{ row.injury_type }}</div><div class="muted" style="font-size:11.5px">{{ row.body_part|default:'—' }}</div></td>
+        <td class="nowrap">{{ row.injured_date|date:'Y-m-d' }}</td>
+        <td class="nowrap">{{ row.expected_return|date:'Y-m-d' }}</td>
+        <td class="num">{{ row.days_out }} 天</td>
+        <td class="num">{% if row.status == 1 %}<b style="color:#c47b00">{{ row.remaining_days }} 天</b>{% else %}—{% endif %}</td>
+        <td>{% if row.severity == 1 %}<span class="badge b-green">轻度</span>{% elif row.severity == 2 %}<span class="badge b-amber">中度</span>{% else %}<span class="badge b-red">重度</span>{% endif %}</td>
+        <td>
+          {% if row.status == 1 %}<span class="badge b-amber">康复中</span>
+          {% elif row.status == 2 %}<span class="badge b-green">已康复</span>
+          {% else %}<span class="badge b-red">赛季报销</span>{% endif %}
+        </td>
+        <td class="nowrap">
+          {% if 'injury:edit' in perms or is_super %}
+          <button class="btn btn-ghost btn-xs js-edit" data-detail="/injury/{{ row.id }}/detail/" data-url="/injury/{{ row.id }}/edit/" data-title="编辑伤病 · {{ row.player.name }}">编辑</button>
+          {% endif %}
+          {% if 'injury:delete' in perms or is_super %}
+          <button class="btn btn-danger btn-xs js-del" data-url="/injury/{{ row.id }}/delete/" data-message="确认删除这条伤病记录？">删除</button>
+          {% endif %}
+          {% if not is_super and 'injury:edit' not in perms and 'injury:delete' not in perms %}
+          <span class="muted">只读</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9"><div class="tbl-empty"><b>暂无伤病记录</b>{% if 'injury:add' in perms or is_super %}点击右上角新增{% else %}当前账号为只读权限{% endif %}</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ page_object.html }}

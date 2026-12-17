@@ -1,0 +1,36 @@
+{% extends 'layout.html' %}
+{% block title %}球员伤病{% endblock %}
+{% block crumb %}竞技管理 / 球员伤病{% endblock %}
+{% block page_title %}球员伤病管理{% endblock %}
+{% block page_sub %}康复中 {{ active_count }} 人 · 伤停天数与剩余天数按日期自动计算{% endblock %}
+{% block page_actions %}
+{% if 'injury:add' in perms or is_super %}
+<button class="btn btn-sm js-add" data-url="/injury/add/" data-title="新增伤病记录">＋ 新增伤病</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" id="searchForm" method="get" action="/injury/list/">
+    <div class="search"><input class="ipt" type="text" name="q" placeholder="搜索球员 / 伤情 / 部位" value="{{ request.GET.q|default:'' }}"></div>
+    <select class="ipt sel" name="status">
+      <option value="">全部状态</option>
+      {% for value, label in status_choices %}
+      <option value="{{ value }}" {% if request.GET.status == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select class="ipt sel" name="severity">
+      <option value="">全部严重程度</option>
+      {% for value, label in severity_choices %}
+      <option value="{{ value }}" {% if request.GET.severity == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">查询</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnReset">重置</button>
+    <span class="spacer"></span>
+    <span class="pg-meta">预计复出早于受伤日期会被表单拦截</span>
+  </form>
+  <div id="listArea">{% include 'club/injury_table.html' %}</div>
+</div>
+{% include 'partials/modal.html' %}
+{% endblock %}

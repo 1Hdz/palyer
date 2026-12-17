@@ -1,0 +1,30 @@
+{% extends 'layout.html' %}
+{% block title %}薪资管理{% endblock %}
+{% block crumb %}商务财务 / 薪资管理{% endblock %}
+{% block page_title %}薪资管理{% endblock %}
+{% block page_sub %}当前筛选实发合计 {{ total_pay|floatformat:1 }} 万欧 · 实发 = 基本 + 奖金 − 扣款{% endblock %}
+{% block page_actions %}
+{% if 'salary:add' in perms or is_super %}
+<button class="btn btn-sm js-add" data-url="/salary/add/" data-title="新增薪资记录">＋ 新增薪资</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" id="searchForm" method="get" action="/salary/list/">
+    <div class="search"><input class="ipt" type="text" name="q" placeholder="搜索球员 / 月份" value="{{ request.GET.q|default:'' }}"></div>
+    <select class="ipt sel" name="month">
+      <option value="">全部月份</option>
+      {% for m in months %}
+      <option value="{{ m }}" {% if request.GET.month == m %}selected{% endif %}>{{ m }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">查询</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnReset">重置</button>
+    <span class="spacer"></span>
+    <span class="pg-meta">同一球员同一月份只允许一条记录</span>
+  </form>
+  <div id="listArea">{% include 'club/salary_table.html' %}</div>
+</div>
+{% include 'partials/modal.html' %}
+{% endblock %}

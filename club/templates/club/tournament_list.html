@@ -1,0 +1,30 @@
+{% extends 'layout.html' %}
+{% block title %}赛事列表{% endblock %}
+{% block crumb %}数据中心 / 赛事列表{% endblock %}
+{% block page_title %}赛事列表{% endblock %}
+{% block page_sub %}共 {{ total_count }} 项赛事 · Logo 通过 Ajax 上传后直接在此预览{% endblock %}
+{% block page_actions %}
+{% if 'tournament:add' in perms or is_super %}
+<button class="btn btn-sm js-add" data-url="/tournament/add/" data-title="新增赛事">＋ 新增赛事</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" id="searchForm" method="get" action="/tournament/list/">
+    <div class="search"><input class="ipt" type="text" name="q" placeholder="搜索赛事名称 / 全称" value="{{ request.GET.q|default:'' }}"></div>
+    <select class="ipt sel" name="level">
+      <option value="">全部级别</option>
+      {% for value, label in level_choices %}
+      <option value="{{ value }}" {% if request.GET.level == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">查询</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="btnReset">重置</button>
+    <span class="spacer"></span>
+    <span class="pg-meta">赛事下已有赛程时不可删除</span>
+  </form>
+  <div id="listArea">{% include 'club/tournament_table.html' %}</div>
+</div>
+{% include 'partials/modal.html' %}
+{% endblock %}

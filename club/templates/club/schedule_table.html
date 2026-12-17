@@ -1,0 +1,55 @@
+<div class="table-wrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th class="nowrap">开赛时间</th>
+        <th>赛事 / 轮次</th>
+        <th>对手</th>
+        <th class="nowrap">主客场</th>
+        <th class="nowrap">比分</th>
+        <th>结果</th>
+        <th>状态</th>
+        <th class="nowrap">创建人</th>
+        <th style="width:120px">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="nowrap">{{ row.match_time|date:'Y-m-d H:i' }}</td>
+        <td><div class="strong">{{ row.tournament.name }}</div><div class="muted" style="font-size:11.5px">{{ row.round_name }}</div></td>
+        <td>{{ row.opponent }}</td>
+        <td class="nowrap">{% if row.home_away == 1 %}<span class="badge b-blue">主场</span>{% elif row.home_away == 2 %}<span class="badge b-gray">客场</span>{% else %}<span class="badge b-gray">中立场</span>{% endif %}</td>
+        <td class="num strong">{{ row.score_text }}</td>
+        <td>
+          {% if row.result == '胜' %}<span class="badge b-green">胜</span>
+          {% elif row.result == '平' %}<span class="badge b-amber">平</span>
+          {% elif row.result == '负' %}<span class="badge b-red">负</span>
+          {% else %}<span class="badge b-gray">未赛</span>{% endif %}
+        </td>
+        <td>
+          {% if row.status == 1 %}<span class="badge b-gray">未开始</span>
+          {% elif row.status == 2 %}<span class="badge b-blue">进行中</span>
+          {% elif row.status == 3 %}<span class="badge b-green">已结束</span>
+          {% else %}<span class="badge b-amber">已延期</span>{% endif %}
+        </td>
+        <td class="nowrap muted">{{ row.created_by.username|default:'系统' }}</td>
+        <td class="nowrap">
+          {% if 'schedule:edit' in perms or is_super %}
+          <button class="btn btn-ghost btn-xs js-edit" data-detail="/schedule/{{ row.id }}/detail/" data-url="/schedule/{{ row.id }}/edit/" data-title="编辑赛程 · {{ row.opponent }}">编辑</button>
+          {% endif %}
+          {% if 'schedule:delete' in perms or is_super %}
+          <button class="btn btn-danger btn-xs js-del" data-url="/schedule/{{ row.id }}/delete/" data-message="确认删除这条赛程？">删除</button>
+          {% endif %}
+          {% if not is_super and 'schedule:edit' not in perms and 'schedule:delete' not in perms %}
+          <span class="muted">只读</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9"><div class="tbl-empty"><b>暂无赛程</b>{% if 'schedule:add' in perms or is_super %}点击右上角新增赛程{% else %}当前账号为只读权限{% endif %}</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ page_object.html }}
